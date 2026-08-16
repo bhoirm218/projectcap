@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskFlow — Blinkit Engineering</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- ======================================================
+       Sticky header bar
+  ====================================================== -->
+  <header class="site-header" role="banner">
+    <div class="header-inner">
+      <h1 class="logo">⚡ TaskFlow</h1>
+      <span class="tagline">Blinkit Dark-Store Engineering</span>
+      <div id="status-indicator" class="status-dot" aria-live="polite" title="API status"></div>
+    </div>
+  </header>
+
+  <!-- ======================================================
+       Main content
+  ====================================================== -->
+  <main class="main-layout">
+
+    <!-- ---- Sidebar: project + user selectors + quick-add ---- -->
+    <aside class="sidebar">
+
+      <!-- Project selector -->
+      <section class="card" aria-labelledby="project-section-heading">
+        <h2 id="project-section-heading">Projects</h2>
+        <label for="project-select" class="sr-only">Active project</label>
+        <select id="project-select" aria-label="Select active project">
+          <option value="">— select a project —</option>
+        </select>
+        <button id="btn-new-project" class="btn btn-secondary" type="button">+ New Project</button>
+      </section>
+
+      <!-- Create project form (hidden until user clicks + New Project) -->
+      <section class="card form-card hidden" id="new-project-form-card" aria-labelledby="new-proj-heading">
+        <h2 id="new-proj-heading">New Project</h2>
+        <form id="new-project-form" novalidate>
+          <label for="proj-user-id">Owner User ID</label>
+          <input type="number" id="proj-user-id" placeholder="e.g. 1" required min="1" />
+
+          <label for="proj-name">Project Name</label>
+          <input type="text" id="proj-name" placeholder="Sprint 42 Fixes" required />
+
+          <label for="proj-desc">Description (optional)</label>
+          <input type="text" id="proj-desc" placeholder="Short description…" />
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Create</button>
+            <button type="button" class="btn btn-ghost" id="btn-cancel-project">Cancel</button>
+          </div>
+          <p class="field-error hidden" id="proj-error" role="alert"></p>
+        </form>
+      </section>
+
+      <!-- ---- Add Task form ---- -->
+      <section class="card form-card" id="add-task-section" aria-labelledby="add-task-heading">
+        <h2 id="add-task-heading">Add Task</h2>
+        <form id="add-task-form" novalidate>
+
+          <label for="task-title">Title *</label>
+          <input type="text" id="task-title" placeholder="Task title…" required autocomplete="off" />
+          <p class="field-error hidden" id="title-error" role="alert">Title cannot be empty.</p>
+
+          <label for="task-priority">Priority</label>
+          <select id="task-priority">
+            <option value="medium" selected>Medium</option>
+            <option value="low">Low</option>
+            <option value="high">High</option>
+          </select>
+
+          <label for="task-status">Status</label>
+          <select id="task-status">
+            <option value="pending" selected>Pending</option>
+            <option value="in_progress">In Progress</option>
+            <option value="done">Done</option>
+          </select>
+
+          <label for="task-due-date">Due Date</label>
+          <input type="text" id="task-due-date" placeholder="e.g. next friday, 2026-08-10" />
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="btn-add-task">Add Task</button>
+          </div>
+        </form>
+
+        <!-- AI Quick-Add -->
+        <details class="quick-add-panel">
+          <summary>⚡ AI Quick-Add</summary>
+          <form id="quick-add-form" novalidate>
+            <label for="quick-desc">Describe in plain English</label>
+            <textarea id="quick-desc" rows="3"
+              placeholder="e.g. Fix urgent login bug next friday"></textarea>
+            <p class="field-error hidden" id="quick-error" role="alert"></p>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-ai">⚡ Parse &amp; Add</button>
+            </div>
+          </form>
+        </details>
+      </section>
+
+      <!-- ---- Search ---- -->
+      <section class="card" aria-labelledby="search-heading">
+        <h2 id="search-heading">Search Tasks</h2>
+        <form id="search-form" novalidate>
+          <label for="search-title" class="sr-only">Exact task title</label>
+          <input type="text" id="search-title" placeholder="Exact task title…" />
+          <label for="search-algo" class="sr-only">Algorithm</label>
+          <select id="search-algo" aria-label="Search algorithm">
+            <option value="binary">Binary Search</option>
+            <option value="linear">Linear Search</option>
+          </select>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-secondary">Search</button>
+          </div>
+        </form>
+        <div id="search-result" class="search-result hidden" role="region" aria-live="polite"></div>
+      </section>
+
+    </aside>
+
+    <!-- ---- Main task panel ---- -->
+    <section class="task-panel" aria-labelledby="task-list-heading">
+      <div class="task-panel-header">
+        <h2 id="task-list-heading">Tasks</h2>
+        <div class="sort-controls">
+          <label for="sort-select">Sort by</label>
+          <select id="sort-select" aria-label="Sort tasks">
+            <option value="">— default —</option>
+            <option value="priority">Priority</option>
+            <option value="due_date">Due Date</option>
+          </select>
+          <button id="btn-refresh" class="btn btn-ghost" type="button" aria-label="Refresh tasks">↺</button>
+        </div>
+      </div>
+
+      <div id="stats-bar" class="stats-bar hidden" aria-live="polite"></div>
+
+      <p id="empty-message" class="empty-message hidden">No tasks yet. Add one above!</p>
+      <p id="loading-message" class="loading-message">Loading tasks…</p>
+
+      <!-- Task list — items injected by JS using createElement/appendChild -->
+      <ul id="task-list" class="task-list" aria-label="Task list" role="list"></ul>
+    </section>
+  </main>
+
+  <!-- ======================================================
+       Edit-task modal
+  ====================================================== -->
+  <div id="edit-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+    <div class="modal-box">
+      <h2 id="edit-modal-title">Edit Task</h2>
+      <form id="edit-task-form" novalidate>
+        <input type="hidden" id="edit-task-id" />
+
+        <label for="edit-title">Title *</label>
+        <input type="text" id="edit-title" required />
+        <p class="field-error hidden" id="edit-title-error" role="alert">Title cannot be empty.</p>
+
+        <label for="edit-priority">Priority</label>
+        <select id="edit-priority">
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
+
+        <label for="edit-status">Status</label>
+        <select id="edit-status">
+          <option value="pending">Pending</option>
+          <option value="in_progress">In Progress</option>
+          <option value="done">Done</option>
+        </select>
+
+        <label for="edit-due-date">Due Date</label>
+        <input type="text" id="edit-due-date" />
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary">Save</button>
+          <button type="button" class="btn btn-ghost" id="btn-cancel-edit">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
